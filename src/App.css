@@ -1,0 +1,81 @@
+/* 隐藏全局滚动条 */
+body {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+#root {
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* 让 Layout 适应窗口高度 */
+.ant-layout {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.ant-layout-sider {
+  overflow-y: auto;
+}
+
+.ant-layout-content {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 让 Tabs 内容区域自适应 */
+.ant-tabs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ant-tabs-content,
+.ant-tabs-tabpane {
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 虚拟列表样式 */
+.virtual-list-container {
+  background-color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  overflow: auto;
+}
+
+.virtual-list-spacer {
+  width: 100%;
+  position: relative;
+}
+
+.virtual-list-content {
+  width: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+/* Windows 拖动区域支持 */
+*[data-tauri-drag-region] {
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+/* 窗口控制按钮不响应拖动 */
+.window-control-btn {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+.window-control-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.window-control-btn.close-btn:hover {
+  background-color: #ff4d4f;
+}

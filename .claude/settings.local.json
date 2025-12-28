@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo check:*)",
+      "mcp__zai-mcp-server__extract_text_from_screenshot",
+      "Bash(npm install:*)",
+      "mcp__zai-mcp-server__analyze_image",
+      "mcp__context7__get-library-docs",
+      "mcp__web-search-prime__webSearchPrime",
+      "mcp__web-reader__webReader",
+      "mcp__context7__resolve-library-id",
+      "Bash(taskkill:*)",
+      "Bash(cat:*)"
+    ]
+  }
+}

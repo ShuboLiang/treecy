@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__context7__get-library-docs",
+      "Bash(cargo check:*)",
+      "Bash(npx tsc:*)"
+    ]
+  }
+}
