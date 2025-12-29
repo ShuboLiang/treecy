@@ -27,6 +27,9 @@ function App() {
   const [searchKeyword, setSearchKeyword] = useState<string>("");
   const [onlyShowFolders, setOnlyShowFolders] = useState(false);
   const [focusedPath, setFocusedPath] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'name' | 'size' | 'type'>('name');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // 当前激活的tab
   const [activeTabKey, setActiveTabKey] = useState<string>("preview");
@@ -71,13 +74,26 @@ function App() {
       const tabs = document.querySelector(
         ".ant-tabs-nav"
       ) as HTMLElement | null;
-      const headerHeight = header?.offsetHeight || 64;
-      const tabsHeight = tabs?.offsetHeight || 46;
-      const padding = 32;
-      const extra = 150;
-      const availableHeight =
-        window.innerHeight - headerHeight - tabsHeight - padding - extra;
-      setContainerHeight(Math.max(200, availableHeight));
+
+      if (isFullscreen) {
+        // 全屏模式：无 header，tabs 仍然存在
+        const tabsHeight = tabs?.offsetHeight || 46;
+        const padding = 32; // Content padding
+        const statsHeight = 80; // 统计信息行高度估算
+        const breadcrumbHeight = focusedPath ? 60 : 0; // 面包屑和聚焦状态栏高度
+        const availableHeight =
+          window.innerHeight - tabsHeight - padding - statsHeight - breadcrumbHeight;
+        setContainerHeight(Math.max(200, availableHeight));
+      } else {
+        // 非全屏模式：原有逻辑
+        const headerHeight = header?.offsetHeight || 64;
+        const tabsHeight = tabs?.offsetHeight || 46;
+        const padding = 32;
+        const extra = 150;
+        const availableHeight =
+          window.innerHeight - headerHeight - tabsHeight - padding - extra;
+        setContainerHeight(Math.max(200, availableHeight));
+      }
     };
 
     calculateHeight();
@@ -86,7 +102,7 @@ function App() {
     return () => {
       window.removeEventListener("resize", calculateHeight);
     };
-  }, []);
+  }, [isFullscreen, focusedPath]);
 
   // 初始化：从 localStorage 加载历史记录和上次使用的路径
   useEffect(() => {
@@ -131,6 +147,31 @@ function App() {
       };
     });
   }, [files]);
+
+  // 计算每个文件夹的总大小（始终计算，用于排序和显示）
+  const folderSizeMap = useMemo(() => {
+    if (activeTabKey !== "preview") {
+      return new Map();
+    }
+
+    const map = new Map<string, number>();
+
+    files.forEach((file) => {
+      if (!file.is_dir && file.size !== null && file.size !== undefined) {
+        const pathParts = file.path.split(/[/\\]/);
+
+        for (let i = pathParts.length - 1; i > 0; i--) {
+          const parentPath = pathParts
+            .slice(0, i)
+            .join(file.path.includes("/") ? "/" : "\\");
+          const currentSize = map.get(parentPath) || 0;
+          map.set(parentPath, currentSize + file.size);
+        }
+      }
+    });
+
+    return map;
+  }, [files, activeTabKey]);
 
   // 根据条件过滤文件
   const filteredFiles = useMemo(() => {
@@ -178,7 +219,32 @@ function App() {
       console.log(`[过滤] 搜索过滤: ${beforeSearchFilter} -> ${result.length}`);
     }
 
-    console.log(`[过滤] 最终显示: ${result.length} 个文件`);
+    // 排序
+    result = [...result].sort((a, b) => {
+      let compareValue = 0;
+
+      if (sortBy === 'name') {
+        compareValue = a.lowerName.localeCompare(b.lowerName);
+      } else if (sortBy === 'size') {
+        // 对于文件夹，使用 folderSizeMap 中的大小
+        const sizeA = a.is_dir ? (folderSizeMap.get(a.path) || 0) : (a.size || 0);
+        const sizeB = b.is_dir ? (folderSizeMap.get(b.path) || 0) : (b.size || 0);
+        compareValue = sizeA - sizeB;
+      } else if (sortBy === 'type') {
+        // 按文件扩展名排序
+        const getExtension = (path: string) => {
+          const parts = path.split('.');
+          return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
+        };
+        const extA = getExtension(a.path);
+        const extB = getExtension(b.path);
+        compareValue = extA.localeCompare(extB);
+      }
+
+      return sortOrder === 'asc' ? compareValue : -compareValue;
+    });
+
+    console.log(`[过滤] 最终显示: ${result.length} 个文件，排序: ${sortBy} ${sortOrder}`);
     return result;
   }, [
     filesWithLowerName,
@@ -187,32 +253,10 @@ function App() {
     activeTabKey,
     onlyShowFolders,
     focusedPath,
+    sortBy,
+    sortOrder,
+    folderSizeMap,
   ]);
-
-  // 计算每个文件夹的总大小
-  const folderSizeMap = useMemo(() => {
-    if (activeTabKey !== "preview" || !showSize) {
-      return new Map();
-    }
-
-    const map = new Map<string, number>();
-
-    files.forEach((file) => {
-      if (!file.is_dir && file.size !== null && file.size !== undefined) {
-        const pathParts = file.path.split(/[/\\]/);
-
-        for (let i = pathParts.length - 1; i > 0; i--) {
-          const parentPath = pathParts
-            .slice(0, i)
-            .join(file.path.includes("/") ? "/" : "\\");
-          const currentSize = map.get(parentPath) || 0;
-          map.set(parentPath, currentSize + file.size);
-        }
-      }
-    });
-
-    return map;
-  }, [files, activeTabKey, showSize]);
 
   // 处理文件/文件夹点击事件
   const handleNodeClick = useCallback(async (node: FileNode) => {
@@ -328,58 +372,66 @@ function App() {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Header
-        style={{
-          background: "#001529",
-          padding: "0 16px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          userSelect: "none",
-        }}
-      >
-        <div
-          data-tauri-drag-region
+      {!isFullscreen && (
+        <Header
           style={{
-            flex: 1,
+            background: "#001529",
+            padding: "0 16px",
             display: "flex",
             alignItems: "center",
-            height: "64px",
-            paddingLeft: "8px",
+            justifyContent: "space-between",
+            userSelect: "none",
           }}
         >
-          <Title level={3} style={{ color: "#fff", margin: 0 }}>
-            Treecy
-          </Title>
-        </div>
-        <WindowControls />
-      </Header>
+          <div
+            data-tauri-drag-region
+            style={{
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              height: "64px",
+              paddingLeft: "8px",
+            }}
+          >
+            <Title level={3} style={{ color: "#fff", margin: 0 }}>
+              Treecy
+            </Title>
+          </div>
+          <WindowControls />
+        </Header>
+      )}
 
       <Layout>
         {/* 左侧设置面板 */}
-        <Sider width={280}>
-          <SettingsPanel
-            path={path}
-            setPath={setPath}
-            pathHistory={pathHistory}
-            scanning={scanning}
-            loadingScanData={loadingScanData}
-            searchKeyword={searchKeyword}
-            setSearchKeyword={setSearchKeyword}
-            showIcon={showIcon}
-            setShowIcon={setShowIcon}
-            showPath={showPath}
-            setShowPath={setShowPath}
-            showSize={showSize}
-            setShowSize={setShowSize}
-            maxDepth={maxDepth}
-            setMaxDepth={setMaxDepth}
-            startScan={startScan}
-            filteredFilesLength={filteredFiles.length}
-            onlyShowFolders={onlyShowFolders}
-            setOnlyShowFolders={setOnlyShowFolders}
-          />
-        </Sider>
+        {!isFullscreen && (
+          <Sider width={280}>
+            <SettingsPanel
+              path={path}
+              setPath={setPath}
+              pathHistory={pathHistory}
+              scanning={scanning}
+              loadingScanData={loadingScanData}
+              searchKeyword={searchKeyword}
+              setSearchKeyword={setSearchKeyword}
+              showIcon={showIcon}
+              setShowIcon={setShowIcon}
+              showPath={showPath}
+              setShowPath={setShowPath}
+              showSize={showSize}
+              setShowSize={setShowSize}
+              maxDepth={maxDepth}
+              setMaxDepth={setMaxDepth}
+              startScan={startScan}
+              filteredFilesLength={filteredFiles.length}
+              onlyShowFolders={onlyShowFolders}
+              setOnlyShowFolders={setOnlyShowFolders}
+              sortBy={sortBy}
+              setSortBy={setSortBy}
+              sortOrder={sortOrder}
+              setSortOrder={setSortOrder}
+            />
+          </Sider>
+        )}
 
         {/* 右侧主内容区 */}
         <Content style={{ background: "#ffffff", padding: "16px" }}>
@@ -421,6 +473,8 @@ function App() {
                         onOpenParentFolder={handleOpenParentFolder}
                         setFiles={setFiles}
                         setTotalCount={setTotalCount}
+                        isFullscreen={isFullscreen}
+                        setIsFullscreen={setIsFullscreen}
                       />
                     ),
                   },

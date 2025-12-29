@@ -1,9 +1,8 @@
-import React, { useMemo, useCallback, useState } from "react";
-import { Spin, Space, Typography, Button, Breadcrumb } from "antd";
+import React, { useMemo, useCallback, useState, useEffect } from "react";
+import { Spin, Space, Typography, Button, Breadcrumb, message, Tooltip } from "antd";
 import { invoke } from "@tauri-apps/api/core";
 import { FileNode } from "../types";
 import { formatFileSize } from "../utils/formatUtils";
-import { getFileName, getParentPath } from "../utils/fileUtils";
 import FileNodeItem from "../components/FileNodeItem";
 import SimpleVirtualList from "../components/VirtualList";
 
@@ -29,6 +28,8 @@ interface PreviewTabProps {
   onOpenParentFolder: (filePath: string) => void;
   setFiles: React.Dispatch<React.SetStateAction<FileNode[]>>;
   setTotalCount: React.Dispatch<React.SetStateAction<number>>;
+  isFullscreen: boolean;
+  setIsFullscreen: (fullscreen: boolean) => void;
 }
 
 const PreviewTab: React.FC<PreviewTabProps> = ({
@@ -51,6 +52,8 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
   onOpenParentFolder,
   setFiles,
   setTotalCount,
+  isFullscreen,
+  setIsFullscreen,
 }) => {
   const totalSize = useMemo(() => {
     return folderSizeMap.get(path) || 0;
@@ -58,6 +61,23 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
 
   // 当前滚动位置的第一个节点（用于面包屑导航）
   const [topVisibleNode, setTopVisibleNode] = useState<FileNode | null>(null);
+
+  // ESC 键退出全屏
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+      }
+    };
+
+    if (isFullscreen) {
+      window.addEventListener('keydown', handleKeyPress);
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyPress);
+    };
+  }, [isFullscreen, setIsFullscreen]);
 
   const handleSaveScan = async () => {
     if (!isComplete || files.length === 0) {
@@ -193,7 +213,7 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
                 fontSize: "13px",
                 fontWeight: "500",
                 color: "#1890ff",
-                maxWidth: "60%",
+                maxWidth: isFullscreen ? "60%" : "30%",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap"
@@ -201,14 +221,25 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
             >
               {path}
             </Text>
-            {isComplete && files.length > 0 && (
-              <Button
-                type="primary"
-                onClick={handleSaveScan}
-              >
-                保存扫描
-              </Button>
-            )}
+            <Space size="small">
+              {isComplete && files.length > 0 && (
+                <Button
+                  type="primary"
+                  onClick={handleSaveScan}
+                >
+                  保存扫描
+                </Button>
+              )}
+              <Tooltip title={isFullscreen ? "退出全屏" : "全屏显示"}>
+                <Button
+                  type={isFullscreen ? "default" : "primary"}
+                  onClick={() => setIsFullscreen(!isFullscreen)}
+                  icon={<span style={{ fontSize: "14px" }}>{isFullscreen ? "⛶" : "⛶"}</span>}
+                >
+                  {isFullscreen ? "退出" : "全屏"}
+                </Button>
+              </Tooltip>
+            </Space>
           </Space>
         </div>
       )}
@@ -223,7 +254,7 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
         }}>
           <Breadcrumb
             separator=">"
-            items={breadcrumbItems.map((item, index) => ({
+            items={breadcrumbItems.map((item) => ({
               title: item.title,
               onClick: () => {
                 // 点击面包屑聚焦到该路径

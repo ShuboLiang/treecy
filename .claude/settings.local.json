@@ -10,7 +10,9 @@
       "mcp__web-reader__webReader",
       "mcp__context7__resolve-library-id",
       "Bash(taskkill:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run build)"
     ]
   }
 }
