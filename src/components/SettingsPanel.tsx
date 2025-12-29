@@ -75,17 +75,24 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
         <div>
           <Text strong style={{ display: "block", marginBottom: "8px" }}>扫描路径</Text>
           <Space.Compact style={{ width: "100%", display: "flex" }}>
-            <AutoComplete
-              value={path}
-              onChange={(value) => setPath(value)}
-              options={pathHistory.map(p => ({ value: p }))}
-              placeholder="选择或输入扫描路径"
-              disabled={scanning}
-              style={{ flex: 1 }}
-              filterOption={(inputValue, option) =>
-                option!.value.toLowerCase().includes(inputValue.toLowerCase())
-              }
-            />
+            <Tooltip title={path} placement="top">
+              <AutoComplete
+                value={path}
+                onChange={(value) => setPath(value)}
+                options={pathHistory.map(p => ({ value: p }))}
+                placeholder="选择或输入扫描路径"
+                disabled={scanning}
+                style={{
+                  flex: 1,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap"
+                }}
+                filterOption={(inputValue, option) =>
+                  option!.value.toLowerCase().includes(inputValue.toLowerCase())
+                }
+              />
+            </Tooltip>
             <Tooltip title="选择文件夹">
               <Button
                 onClick={selectFolder}
@@ -95,6 +102,21 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
               />
             </Tooltip>
           </Space.Compact>
+          {path && (
+            <Text
+              type="secondary"
+              style={{
+                fontSize: "11px",
+                marginTop: "4px",
+                display: "block",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap"
+              }}
+            >
+              {path}
+            </Text>
+          )}
         </div>
 
         <Button

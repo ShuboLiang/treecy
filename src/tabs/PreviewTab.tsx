@@ -1,8 +1,9 @@
-import React, { useMemo, useCallback } from "react";
-import { Spin, Space, Typography, Button, message } from "antd";
+import React, { useMemo, useCallback, useState } from "react";
+import { Spin, Space, Typography, Button, Breadcrumb } from "antd";
 import { invoke } from "@tauri-apps/api/core";
 import { FileNode } from "../types";
 import { formatFileSize } from "../utils/formatUtils";
+import { getFileName, getParentPath } from "../utils/fileUtils";
 import FileNodeItem from "../components/FileNodeItem";
 import SimpleVirtualList from "../components/VirtualList";
 
@@ -55,6 +56,9 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
     return folderSizeMap.get(path) || 0;
   }, [folderSizeMap, path]);
 
+  // 当前滚动位置的第一个节点（用于面包屑导航）
+  const [topVisibleNode, setTopVisibleNode] = useState<FileNode | null>(null);
+
   const handleSaveScan = async () => {
     if (!isComplete || files.length === 0) {
       message.warning('请先完成扫描');
@@ -95,6 +99,43 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
     );
   }, [showIcon, showPath, showSize, folderSizeMap, onNodeClick, onOpenParentFolder, onFocusPath, files, setFiles, setTotalCount]);
 
+  // 构建面包屑路径
+  const breadcrumbItems = useMemo(() => {
+    if (!topVisibleNode) return [];
+
+    const pathParts = topVisibleNode.path.split(/[/\\]/);
+    const items = [];
+
+    // 构建面包屑
+    for (let i = 0; i < pathParts.length; i++) {
+      const currentPath = pathParts.slice(0, i + 1).join(topVisibleNode.path.includes('/') ? '/' : '\\');
+
+      // 只显示父路径，不包含当前节点本身（如果当前节点是文件）
+      // 或者如果当前节点是文件夹，也显示它自己
+      items.push({
+        title: i === 0 ? currentPath : pathParts[i],
+        path: currentPath
+      });
+
+      // 只显示最近的3级路径，避免太长
+      if (items.length >= 5) {
+        items.shift(); // 移除最早的路径
+      }
+    }
+
+    return items;
+  }, [topVisibleNode]);
+
+  // 处理滚动事件，更新顶部可见节点
+  const handleScroll = useCallback((scrollTop: number) => {
+    const itemHeight = 24; // 每个节点的高度
+    const index = Math.floor(scrollTop / itemHeight);
+
+    if (index >= 0 && index < filteredFiles.length) {
+      setTopVisibleNode(filteredFiles[index]);
+    }
+  }, [filteredFiles]);
+
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       {/* 扫描统计信息 */}
@@ -127,28 +168,39 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
           borderBottom: "1px solid #e8e8e8",
           marginBottom: "16px"
         }}>
-          <Space size="large" wrap>
-            <Text>
-              文件数量: <Text strong>{totalCount}</Text>
-            </Text>
-            <Text>
-              已加载: <Text strong>{files.length}</Text>
-              {totalCount > 0 && ` / ${totalCount}`}
-            </Text>
-            {scanDuration > 0 && (
+          <Space size="large" wrap style={{ width: "100%", justifyContent: "space-between" }}>
+            <Space size="large" wrap>
               <Text>
-                扫描耗时: <Text strong style={{ color: "#52c41a" }}>
-                  {(scanDuration / 1000).toFixed(2)}s
-                </Text>
+                文件数量: <Text strong>{totalCount}</Text>
               </Text>
-            )}
-            {totalSize > 0 && (
-              <Text>
-                总大小: <Text strong style={{ color: "#1890ff" }}>
-                  {formatFileSize(totalSize)}
+              {scanDuration > 0 && (
+                <Text>
+                  扫描耗时: <Text strong style={{ color: "#52c41a" }}>
+                    {(scanDuration / 1000).toFixed(2)}s
+                  </Text>
                 </Text>
-              </Text>
-            )}
+              )}
+              {totalSize > 0 && (
+                <Text>
+                  总大小: <Text strong style={{ color: "#1890ff" }}>
+                    {formatFileSize(totalSize)}
+                  </Text>
+                </Text>
+              )}
+            </Space>
+            <Text
+              style={{
+                fontSize: "13px",
+                fontWeight: "500",
+                color: "#1890ff",
+                maxWidth: "60%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap"
+              }}
+            >
+              {path}
+            </Text>
             {isComplete && files.length > 0 && (
               <Button
                 type="primary"
@@ -158,6 +210,27 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
               </Button>
             )}
           </Space>
+        </div>
+      )}
+
+      {/* 面包屑导航 - 显示当前滚动位置的父路径 */}
+      {topVisibleNode && breadcrumbItems.length > 0 && (
+        <div style={{
+          padding: "8px 16px",
+          background: "#fafafa",
+          borderBottom: "1px solid #e8e8e8",
+          borderTop: "1px solid #e8e8e8"
+        }}>
+          <Breadcrumb
+            separator=">"
+            items={breadcrumbItems.map((item, index) => ({
+              title: item.title,
+              onClick: () => {
+                // 点击面包屑聚焦到该路径
+                onFocusPath(item.path);
+              }
+            }))}
+          />
         </div>
       )}
 
@@ -191,18 +264,19 @@ const PreviewTab: React.FC<PreviewTabProps> = ({
             backgroundColor: "#ffffff",
             position: "relative"
           }}>
-            <div style={{ padding: "8px", background: "#f0f0f0", fontSize: "12px", color: "#999" }}>
-              显示 {filteredFiles.length} 个文件（共 {files.length} 个已加载）
-            </div>
             {filteredFiles.length > 1000 ? (
               <SimpleVirtualList
                 items={filteredFiles}
                 itemHeight={24}
-                containerHeight={containerHeight - 30}
+                containerHeight={containerHeight - (topVisibleNode ? 40 : 0)}
                 renderItem={renderFileNode}
+                onScroll={handleScroll}
               />
             ) : (
-              <div style={{ minHeight: containerHeight - 30 }}>
+              <div
+                style={{ minHeight: containerHeight - (topVisibleNode ? 40 : 0) }}
+                onScroll={(e) => handleScroll(e.currentTarget.scrollTop)}
+              >
                 {filteredFiles.map((file, index) => renderFileNode(file, index))}
               </div>
             )}
