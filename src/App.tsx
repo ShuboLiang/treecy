@@ -27,8 +27,6 @@ function App() {
   const [searchKeyword, setSearchKeyword] = useState<string>("");
   const [onlyShowFolders, setOnlyShowFolders] = useState(false);
   const [focusedPath, setFocusedPath] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<'name' | 'size' | 'type'>('name');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // 当前激活的tab
@@ -148,7 +146,7 @@ function App() {
     });
   }, [files]);
 
-  // 计算每个文件夹的总大小（始终计算，用于排序和显示）
+  // 计算每个文件夹的总大小（用于显示文件夹大小）
   const folderSizeMap = useMemo(() => {
     if (activeTabKey !== "preview") {
       return new Map();
@@ -219,32 +217,7 @@ function App() {
       console.log(`[过滤] 搜索过滤: ${beforeSearchFilter} -> ${result.length}`);
     }
 
-    // 排序
-    result = [...result].sort((a, b) => {
-      let compareValue = 0;
-
-      if (sortBy === 'name') {
-        compareValue = a.lowerName.localeCompare(b.lowerName);
-      } else if (sortBy === 'size') {
-        // 对于文件夹，使用 folderSizeMap 中的大小
-        const sizeA = a.is_dir ? (folderSizeMap.get(a.path) || 0) : (a.size || 0);
-        const sizeB = b.is_dir ? (folderSizeMap.get(b.path) || 0) : (b.size || 0);
-        compareValue = sizeA - sizeB;
-      } else if (sortBy === 'type') {
-        // 按文件扩展名排序
-        const getExtension = (path: string) => {
-          const parts = path.split('.');
-          return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
-        };
-        const extA = getExtension(a.path);
-        const extB = getExtension(b.path);
-        compareValue = extA.localeCompare(extB);
-      }
-
-      return sortOrder === 'asc' ? compareValue : -compareValue;
-    });
-
-    console.log(`[过滤] 最终显示: ${result.length} 个文件，排序: ${sortBy} ${sortOrder}`);
+    console.log(`[过滤] 最终显示: ${result.length} 个文件`);
     return result;
   }, [
     filesWithLowerName,
@@ -253,9 +226,6 @@ function App() {
     activeTabKey,
     onlyShowFolders,
     focusedPath,
-    sortBy,
-    sortOrder,
-    folderSizeMap,
   ]);
 
   // 处理文件/文件夹点击事件
@@ -425,10 +395,6 @@ function App() {
               filteredFilesLength={filteredFiles.length}
               onlyShowFolders={onlyShowFolders}
               setOnlyShowFolders={setOnlyShowFolders}
-              sortBy={sortBy}
-              setSortBy={setSortBy}
-              sortOrder={sortOrder}
-              setSortOrder={setSortOrder}
             />
           </Sider>
         )}

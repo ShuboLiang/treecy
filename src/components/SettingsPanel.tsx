@@ -1,5 +1,5 @@
 import React from "react";
-import { Typography, Space, Input, Button, Divider, Checkbox, AutoComplete, Tooltip, Select } from "antd";
+import { Typography, Space, Input, Button, Divider, Checkbox, AutoComplete, Tooltip } from "antd";
 import { open } from "@tauri-apps/plugin-dialog";
 import { message } from "antd";
 
@@ -25,10 +25,6 @@ interface SettingsPanelProps {
   filteredFilesLength: number;
   onlyShowFolders: boolean;
   setOnlyShowFolders: (show: boolean) => void;
-  sortBy: 'name' | 'size' | 'type';
-  setSortBy: (sort: 'name' | 'size' | 'type') => void;
-  sortOrder: 'asc' | 'desc';
-  setSortOrder: (order: 'asc' | 'desc') => void;
 }
 
 const SettingsPanel: React.FC<SettingsPanelProps> = ({
@@ -51,10 +47,6 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
   filteredFilesLength,
   onlyShowFolders,
   setOnlyShowFolders,
-  sortBy,
-  setSortBy,
-  sortOrder,
-  setSortOrder,
 }) => {
   const selectFolder = async () => {
     try {
@@ -183,43 +175,12 @@ const SettingsPanel: React.FC<SettingsPanelProps> = ({
             type="number"
             value={maxDepth}
             onChange={(e) => setMaxDepth(Number(e.target.value))}
-            min={1}
+            min={0}
             max={20}
           />
-        </div>
-
-        <Divider style={{ margin: "12px 0" }} />
-
-        {/* 排序选项 */}
-        <div>
-          <Text strong style={{ display: "block", marginBottom: "8px" }}>排序方式</Text>
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <div>
-              <Text type="secondary" style={{ fontSize: "12px", display: "block", marginBottom: "4px" }}>排序字段</Text>
-              <Select
-                value={sortBy}
-                onChange={(value) => setSortBy(value)}
-                style={{ width: "100%" }}
-                options={[
-                  { label: "文件名", value: "name" },
-                  { label: "文件大小", value: "size" },
-                  { label: "文件类型", value: "type" },
-                ]}
-              />
-            </div>
-            <div>
-              <Text type="secondary" style={{ fontSize: "12px", display: "block", marginBottom: "4px" }}>排序顺序</Text>
-              <Select
-                value={sortOrder}
-                onChange={(value) => setSortOrder(value)}
-                style={{ width: "100%" }}
-                options={[
-                  { label: "升序 (从小到大)", value: "asc" },
-                  { label: "降序 (从大到小)", value: "desc" },
-                ]}
-              />
-            </div>
-          </Space>
+          <Text type="secondary" style={{ fontSize: "11px", display: "block", marginTop: "4px" }}>
+            0 = 仅第一层，1 = 前两层，依此类推
+          </Text>
         </div>
       </Space>
     </div>

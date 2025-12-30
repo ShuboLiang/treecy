@@ -1,7 +1,26 @@
-# Tauri + React + Typescript
+# Treecy
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+一个基于 Tauri 构建的跨平台文件系统扫描和可视化工具。
 
-## Recommended IDE Setup
+## 功能特性
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- 文件系统扫描 - 快速扫描指定路径的文件和文件夹
+- 树形结构展示 - 清晰展示文件的层级关系
+- 实时搜索 - 支持关键词搜索文件和文件夹
+- 智能过滤 - 可按深度、类型（仅文件夹）过滤显示内容
+- 路径聚焦 - 快速定位到特定路径及其子项
+- 扫描统计 - 查看文件数量、大小分布等统计信息
+- 扫描保存 - 保存扫描结果，随时加载查看
+- 全屏模式 - 沉浸式浏览文件树
+- 文件操作 - 点击文件直接打开，支持打开所在文件夹
+- 自定义显示 - 可切换显示/隐藏图标、路径、文件大小
+- 路径历史 - 自动记录扫描历史，方便快速访问
+
+## 技术栈
+
+- React 19
+- TypeScript
+- Vite
+- Ant Design
+- Tauri 2
+- Rust
